@@ -41,7 +41,7 @@ fn main() {
         println!("  结果一致 ✓\n");
     }
 
-    // 一元负号、布尔、字符串用例：只有递归下降 parser 支持
+    // 一元负号、布尔、字符串、比较/相等运算用例：只有递归下降 parser 支持
     let rd_cases: &[(&str, Value)] = &[
         ("-(3+4)", Value::Number(-7.0)),
         ("2*-(3+4)", Value::Number(-14.0)),
@@ -52,6 +52,21 @@ fn main() {
         ("\"1\" + 2 * 3", Value::Str("16".to_string())), // * 优先级更高
         ("\"x\" + true", Value::Str("xtrue".to_string())),
         ("1.5 + \"!\"", Value::Str("1.5!".to_string())),
+        // 比较运算
+        ("1 < 2", Value::Boolean(true)),
+        ("1 > 2", Value::Boolean(false)),
+        ("1 + 1 == 2", Value::Boolean(true)), // 加减优先级高于相等
+        ("10 <= 10", Value::Boolean(true)),
+        ("10 >= 11", Value::Boolean(false)),
+        ("\"abc\" < \"abd\"", Value::Boolean(true)), // 字符串字典序
+        ("\"abc\" >= \"abc\"", Value::Boolean(true)),
+        // 相等运算
+        ("1 == 1", Value::Boolean(true)),
+        ("1 != 1", Value::Boolean(false)),
+        ("true == false", Value::Boolean(false)),
+        ("\"a\" == \"a\"", Value::Boolean(true)),
+        ("1 == \"1\"", Value::Boolean(false)), // 不同类型不相等
+        ("1 != \"1\"", Value::Boolean(true)),
     ];
 
     for (input, expected) in rd_cases {
@@ -70,11 +85,13 @@ fn main() {
     std::panic::set_hook(Box::new(|_| {}));
 
     let error_cases = [
-        "\"a\" - 1",   // 字符串不能参与减法
-        "true + 1",    // 布尔不能参与加法（两侧都不是字符串）
-        "2 * false",   // 布尔不能参与乘法
-        "-true",       // 一元负号不能作用于布尔
-        "1 / (2 - 2)", // 除零
+        "\"a\" - 1",     // 字符串不能参与减法
+        "true + 1",      // 布尔不能参与加法（两侧都不是字符串）
+        "2 * false",     // 布尔不能参与乘法
+        "-true",         // 一元负号不能作用于布尔
+        "1 / (2 - 2)",   // 除零
+        "1 < true",      // 比较运算符两侧类型不一致
+        "\"a\" >= 1",    // 字符串不能与数字比较大小
     ];
 
     for input in error_cases {

@@ -91,6 +91,9 @@ impl Interpreter {
     /// * `+`：任一操作数为字符串时做字符串拼接（另一操作数按 Display 转成字符串）；
     ///        两个操作数都是数字时做加法
     /// * `-` `*` `/`：只接受数字
+    /// * `<` `>` `<=` `>=`：两个数字做数值比较，两个字符串做字典序比较；类型不一致或
+    ///                      其他类型报错
+    /// * `==` `!=`：同类型按值比较；不同类型返回 false
     fn eval_binary(&self, op: &Token, left: Value, right: Value) -> Value {
         match op.kind {
             TokenKind::Plus => {
@@ -121,6 +124,52 @@ impl Interpreter {
                     _ => unreachable!(),
                 }
             }
+
+            // 大小比较：数字比数值，字符串比字典序
+            TokenKind::Greater
+            | TokenKind::Less
+            | TokenKind::GreaterEqual
+            | TokenKind::LessEqual => {
+                let result = match (&left, &right) {
+                    (Value::Number(a), Value::Number(b)) => match op.kind {
+                        TokenKind::Greater => a > b,
+                        TokenKind::Less => a < b,
+                        TokenKind::GreaterEqual => a >= b,
+                        TokenKind::LessEqual => a <= b,
+                        _ => unreachable!(),
+                    },
+                    (Value::Str(a), Value::Str(b)) => match op.kind {
+                        TokenKind::Greater => a > b,
+                        TokenKind::Less => a < b,
+                        TokenKind::GreaterEqual => a >= b,
+                        TokenKind::LessEqual => a <= b,
+                        _ => unreachable!(),
+                    },
+                    _ => panic!(
+                        "RuntimeException: 比较操作符 `{}` 要求两侧为相同可比较类型（数字或字符串），但找到 {}({}) 与 {}({})",
+                        op,
+                        left, type_name(&left),
+                        right, type_name(&right)
+                    ),
+                };
+                Value::Boolean(result)
+            }
+
+            // 相等比较：同类型按值比较，不同类型返回 false
+            TokenKind::Equal | TokenKind::NotEqual => {
+                let equal = match (&left, &right) {
+                    (Value::Number(a), Value::Number(b)) => a == b,
+                    (Value::Boolean(a), Value::Boolean(b)) => a == b,
+                    (Value::Str(a), Value::Str(b)) => a == b,
+                    _ => false, // 类型不同则不相等
+                };
+                Value::Boolean(if matches!(op.kind, TokenKind::Equal) {
+                    equal
+                } else {
+                    !equal
+                })
+            }
+
             _ => panic!("RuntimeException: 无效的二元操作符：{}", op),
         }
     }

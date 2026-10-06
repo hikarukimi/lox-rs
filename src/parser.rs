@@ -121,11 +121,13 @@ impl PrattParser {
 // 表达式文法（每层优先级对应一个非终结符，while 循环保证左结合）：
 //
 // ```bnf
-// expression := term ( ("+" | "-") term )*
-// term       := factor ( ("*" | "/") factor )*
-// factor     := unary
-// unary      := "-" unary | primary
-// primary    := NUMBER | FLOAT | BOOLEAN | STRING | "(" expression ")"
+// expression     := equality
+// equality       := comparison ( ("==" | "!=") comparison )*
+// comparison     := additive ( (">" | "<" | ">=" | "<=") additive )*
+// additive       := multiplicative ( ("+" | "-") multiplicative )*
+// multiplicative := unary ( ("*" | "/") unary )*
+// unary          := "-" unary | primary
+// primary        := NUMBER | FLOAT | BOOLEAN | STRING | "(" expression ")"
 // ```
 //
 // 每条 BNF 规则直接映射为一个解析方法。
@@ -191,15 +193,56 @@ impl RecursiveDescentParser {
         }
     }
 
-    /// expression := term ( ("+" | "-") term )*
+    /// equality := comparison ( ("==" | "!=") comparison )*
+    ///
+    /// 解析相等运算。
+    fn parse_equality(&mut self) -> Expression {
+        let mut left = self.parse_comparison();
+
+        while let Some(op) =
+            self.match_kind(&[TokenKind::Equal, TokenKind::NotEqual])
+        {
+            let right = self.parse_comparison();
+            left = Expression::Binary {
+                left: Box::new(left),
+                op,
+                right: Box::new(right),
+            };
+        }
+
+        left
+    }
+
+    /// comparison := additive ( (">" | "<" | ">=" | "<=") additive )*
+    fn parse_comparison(&mut self) -> Expression {
+        let mut left = self.parse_additive();
+
+        while let Some(op) = self.match_kind(&[
+            TokenKind::Greater,
+            TokenKind::Less,
+            TokenKind::GreaterEqual,
+            TokenKind::LessEqual,
+        ]) {
+            let right = self.parse_additive();
+            left = Expression::Binary {
+                left: Box::new(left),
+                op,
+                right: Box::new(right),
+            };
+        }
+
+        left
+    }
+
+    /// additive := multiplicative ( ("+" | "-") multiplicative )*
     ///
     /// 解析加减运算。用while循环持续消费 +/-，每次把已解析的左半部分
     /// 包进新的Binary节点，从而实现左结合。
-    fn parse_expression(&mut self) -> Expression {
-        let mut left = self.parse_term();
+    fn parse_additive(&mut self) -> Expression {
+        let mut left = self.parse_multiplicative();
 
         while let Some(op) = self.match_kind(&[TokenKind::Plus, TokenKind::Minus]) {
-            let right = self.parse_term();
+            let right = self.parse_multiplicative();
             left = Expression::Binary {
                 left: Box::new(left),
                 op,
@@ -210,14 +253,14 @@ impl RecursiveDescentParser {
         left
     }
 
-    /// term := factor ( ("*" | "/") factor )*
+    /// multiplicative := unary ( ("*" | "/") unary )*
     ///
     /// 解析乘除运算，优先级高于加减。
-    fn parse_term(&mut self) -> Expression {
-        let mut left = self.parse_factor();
+    fn parse_multiplicative(&mut self) -> Expression {
+        let mut left = self.parse_unary();
 
         while let Some(op) = self.match_kind(&[TokenKind::Mul, TokenKind::Div]) {
-            let right = self.parse_factor();
+            let right = self.parse_unary();
             left = Expression::Binary {
                 left: Box::new(left),
                 op,
@@ -226,11 +269,6 @@ impl RecursiveDescentParser {
         }
 
         left
-    }
-
-    /// factor := unary
-    fn parse_factor(&mut self) -> Expression {
-        self.parse_unary()
     }
 
     /// unary := "-" unary | primary
@@ -267,7 +305,7 @@ impl RecursiveDescentParser {
             TokenKind::LeftParen => {
                 let left_paren = token.clone();
                 // 括号内部是一个完整的子表达式，重新从最低优先级开始解析
-                let inner = self.parse_expression();
+                let inner = self.parse_equality();
                 let right_paren =
                     self.expect(&TokenKind::RightParen, "期望右括号 `)`");
                 Expression::Grouping {
@@ -285,7 +323,7 @@ impl RecursiveDescentParser {
     /// ### Panics
     /// 当表达式解析完后仍有残留Token时panic
     pub fn parse(&mut self) -> Expression {
-        let expr = self.parse_expression();
+        let expr = self.parse_equality();
 
         if let Some(rest) = self.peek() {
             panic!("表达式结束后存在多余Token：{:?}", rest);
