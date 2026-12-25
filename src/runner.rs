@@ -1,9 +1,9 @@
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use crate::cases::{common_cases, error_cases, rd_only_cases, ErrorCase, OkCase};
+use crate::cases::{ErrorCase, OkCase, common_cases, error_cases, rd_only_cases};
 use crate::expr::Expression;
 use crate::interpreter::{Interpreter, Value};
-use crate::lexer::{tokenization, Token};
+use crate::lexer::{Token, tokenization};
 use crate::parser::{PrattParser, RecursiveDescentParser};
 
 /// 运行配置：控制是否打印 token 流、AST、解释结果
@@ -257,8 +257,14 @@ fn run_error_case(
 
     match outcome {
         Ok(value) => {
-            println!("  ✗ 意外成功：{}（期望错误包含“{}”）", value, case.expected_msg);
-            summary.record_fail(format!("{}（应抛出错误却成功返回 {:?}）", case.input, value));
+            println!(
+                "  ✗ 意外成功：{}（期望错误包含“{}”）",
+                value, case.expected_msg
+            );
+            summary.record_fail(format!(
+                "{}（应抛出错误却成功返回 {:?}）",
+                case.input, value
+            ));
         }
         Err(payload) => {
             let msg = panic_message(payload);
@@ -270,10 +276,7 @@ fn run_error_case(
                     "  ✗ 错误信息不符合预期：期望包含“{}”，实际为“{}”",
                     case.expected_msg, msg
                 );
-                summary.record_fail(format!(
-                    "{}（错误信息不匹配，实际为“{}”）",
-                    case.input, msg
-                ));
+                summary.record_fail(format!("{}（错误信息不匹配，实际为“{}”）", case.input, msg));
             }
         }
     }

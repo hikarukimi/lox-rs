@@ -1,8 +1,8 @@
-mod lexer;
-mod expr;
-mod parser;
-mod interpreter;
 mod cases;
+mod expr;
+mod interpreter;
+mod lexer;
+mod parser;
 mod runner;
 
 fn main() {

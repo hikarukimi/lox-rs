@@ -148,8 +148,10 @@ impl Interpreter {
                     _ => panic!(
                         "RuntimeException: 比较操作符 `{}` 要求两侧为相同可比较类型（数字或字符串），但找到 {}({}) 与 {}({})",
                         op,
-                        left, type_name(&left),
-                        right, type_name(&right)
+                        left,
+                        type_name(&left),
+                        right,
+                        type_name(&right)
                     ),
                 };
                 Value::Boolean(result)

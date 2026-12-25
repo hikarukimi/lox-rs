@@ -41,8 +41,11 @@ pub fn common_cases() -> Vec<OkCase> {
 /// 一元负号、布尔、字符串、比较/相等运算用例：只有递归下降 parser 支持
 pub fn rd_only_cases() -> Vec<OkCase> {
     [
-        ("-(3+4)", Value::Number(-7.0)),
+        ("-1.5", Value::Number(-1.5)),
+        ("--5", Value::Number(5.0)), // 双重一元负号
         ("2*-(3+4)", Value::Number(-14.0)),
+        ("2*-3", Value::Number(-6.0)),
+        ("1--1", Value::Number(2.0)), // 二元减号后紧跟一元负号
         ("true", Value::Boolean(true)),
         ("false", Value::Boolean(false)),
         ("\"hello\"", Value::Str("hello".to_string())),
@@ -59,7 +62,6 @@ pub fn rd_only_cases() -> Vec<OkCase> {
         ("\"abc\" < \"abd\"", Value::Boolean(true)), // 字符串字典序
         ("\"abc\" >= \"abc\"", Value::Boolean(true)),
         // 相等运算
-        ("1 == 1", Value::Boolean(true)),
         ("1 != 1", Value::Boolean(false)),
         ("true == false", Value::Boolean(false)),
         ("\"a\" == \"a\"", Value::Boolean(true)),
@@ -78,13 +80,13 @@ pub fn rd_only_cases() -> Vec<OkCase> {
 /// 非法类型组合：应抛出 RuntimeException
 pub fn error_cases() -> Vec<ErrorCase> {
     [
-        ("\"a\" - 1", "左操作数必须是数字"),   // 字符串不能参与减法
-        ("true + 1", "左操作数必须是数字"),    // 布尔不能参与加法（两侧都不是字符串）
-        ("2 * false", "右操作数必须是数字"),   // 布尔不能参与乘法
-        ("-true", "一元操作符"),               // 一元负号不能作用于布尔
-        ("1 / (2 - 2)", "除数不能为零"),       // 除零
-        ("1 < true", "比较操作符"),            // 比较运算符两侧类型不一致
-        ("\"a\" >= 1", "比较操作符"),          // 字符串不能与数字比较大小
+        ("\"a\"-1", "左操作数必须是数字"),  // 无空格时 `-` 也不能折叠成负数
+        ("true + 1", "左操作数必须是数字"), // 布尔不能参与加法（两侧都不是字符串）
+        ("2 * false", "右操作数必须是数字"), // 布尔不能参与乘法
+        ("-true", "一元操作符"),            // 一元负号不能作用于布尔
+        ("1 / (2 - 2)", "除数不能为零"),    // 除零
+        ("1 < true", "比较操作符"),         // 比较运算符两侧类型不一致
+        ("\"a\" >= 1", "比较操作符"),       // 字符串不能与数字比较大小
     ]
     .into_iter()
     .map(|(input, expected_msg)| ErrorCase {

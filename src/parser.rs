@@ -1,5 +1,5 @@
-use crate::lexer::{Token, TokenKind};
 use crate::expr::Expression;
+use crate::lexer::{Token, TokenKind};
 
 // ============================================================================
 // 实现一：Pratt 解析（自上而下算符优先解析）
@@ -16,10 +16,7 @@ pub struct PrattParser {
 impl PrattParser {
     /// 创建一个新的PrattParser实例
     pub fn new(tokens: Vec<Token>) -> Self {
-        Self {
-            tokens,
-            current: 0,
-        }
+        Self { tokens, current: 0 }
     }
 
     /// 获取当前Token的引用，不消费它
@@ -143,10 +140,7 @@ pub struct RecursiveDescentParser {
 impl RecursiveDescentParser {
     /// 创建一个新的RecursiveDescentParser实例
     pub fn new(tokens: Vec<Token>) -> Self {
-        Self {
-            tokens,
-            current: 0,
-        }
+        Self { tokens, current: 0 }
     }
 
     /// 查看当前Token，不消费它
@@ -166,8 +160,7 @@ impl RecursiveDescentParser {
     /// 检查当前Token的kind是否与期望的一致（不消费）
     fn check(&self, expected: &TokenKind) -> bool {
         match self.peek() {
-            Some(token) => std::mem::discriminant(&token.kind)
-                == std::mem::discriminant(expected),
+            Some(token) => std::mem::discriminant(&token.kind) == std::mem::discriminant(expected),
             None => false,
         }
     }
@@ -184,8 +177,8 @@ impl RecursiveDescentParser {
     /// 断言当前Token为期望的kind，消费并返回它；否则panic
     fn expect(&mut self, expected: &TokenKind, msg: &str) -> Token {
         match self.advance() {
-            Some(token) if std::mem::discriminant(&token.kind)
-                == std::mem::discriminant(expected) =>
+            Some(token)
+                if std::mem::discriminant(&token.kind) == std::mem::discriminant(expected) =>
             {
                 token.clone()
             }
@@ -199,9 +192,7 @@ impl RecursiveDescentParser {
     fn parse_equality(&mut self) -> Expression {
         let mut left = self.parse_comparison();
 
-        while let Some(op) =
-            self.match_kind(&[TokenKind::Equal, TokenKind::NotEqual])
-        {
+        while let Some(op) = self.match_kind(&[TokenKind::Equal, TokenKind::NotEqual]) {
             let right = self.parse_comparison();
             left = Expression::Binary {
                 left: Box::new(left),
@@ -273,9 +264,7 @@ impl RecursiveDescentParser {
 
     /// unary := "-" unary | primary
     ///
-    /// 解析一元负号（右结合，递归调用自身），如 `-(3+4)`。
-    /// 注意：lexer 会把紧贴数字的负号折叠进字面量（如 `-5` 直接是 Number(-5)），
-    /// 因此这里主要处理负号作用于括号表达式等情况。
+    /// 解析一元负号（右结合，递归调用自身），如 `-(3+4)`、`-5`。
     fn parse_unary(&mut self) -> Expression {
         if self.check(&TokenKind::Minus) {
             let op = self.advance().unwrap().clone();
@@ -306,8 +295,7 @@ impl RecursiveDescentParser {
                 let left_paren = token.clone();
                 // 括号内部是一个完整的子表达式，重新从最低优先级开始解析
                 let inner = self.parse_equality();
-                let right_paren =
-                    self.expect(&TokenKind::RightParen, "期望右括号 `)`");
+                let right_paren = self.expect(&TokenKind::RightParen, "期望右括号 `)`");
                 Expression::Grouping {
                     left_paren,
                     expr: Box::new(inner),
